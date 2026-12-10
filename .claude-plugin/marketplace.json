@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
+  "name": "spotpilot-marketplace",
+  "owner": {
+    "name": "Spotpilot Contributors"
+  },
+  "metadata": {
+    "description": "Spotpilot MCP server and Spotify commands for Claude Code and other AI agents",
+    "version": "0.1.0"
+  },
+  "plugins": [
+    {
+      "name": "spotpilot",
+      "description": "Full Spotpilot bundle: Spotify MCP server, browser OAuth PKCE connect/disconnect commands, library reading, and playlist creation",
+      "source": "./plugins/spotpilot",
+      "strict": false
+    }
+  ]
+}

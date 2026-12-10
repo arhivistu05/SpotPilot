@@ -1,0 +1,16 @@
+{
+  "name": "spotpilot",
+  "displayName": "Spotpilot",
+  "version": "0.1.0",
+  "description": "Spotify MCP server, CLI, and commands: connect via browser, read your library and Spotify catalog, and create or curate playlists.",
+  "author": {
+    "name": "Spotpilot Contributors"
+  },
+  "homepage": "https://github.com/FiredMosquito831/Spotpilot",
+  "repository": "https://github.com/FiredMosquito831/Spotpilot",
+  "suggestedPrompts": [
+    "Connect my Spotify account via browser using /spotpilot-connect",
+    "Analyze my liked tracks and top artists, then build a new playlist",
+    "Search Spotify for late-night synthwave tracks and create a private playlist"
+  ]
+}

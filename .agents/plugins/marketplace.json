@@ -1,0 +1,12 @@
+{
+  "name": "spotpilot-marketplace",
+  "plugins": [
+    {
+      "name": "spotpilot",
+      "source": {
+        "source": "local",
+        "path": "./plugins/spotpilot"
+      }
+    }
+  ]
+}

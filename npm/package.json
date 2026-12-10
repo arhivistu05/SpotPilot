@@ -1,0 +1,58 @@
+{
+  "name": "spotpilot-mcp",
+  "version": "0.1.0",
+  "description": "MCP server, CLI and plugin for Spotify: browser OAuth PKCE connect/disconnect, read library & catalog, and create/curate playlists for Claude Code, Codex, opencode and Antigravity.",
+  "keywords": [
+    "spotify",
+    "spotpilot",
+    "mcp",
+    "model-context-protocol",
+    "playlist",
+    "claude-code",
+    "codex",
+    "opencode",
+    "antigravity",
+    "ai-agents",
+    "cli"
+  ],
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Spotpilot Contributors"
+  },
+  "homepage": "https://github.com/FiredMosquito831/Spotpilot",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/FiredMosquito831/Spotpilot.git",
+    "directory": "npm"
+  },
+  "type": "commonjs",
+  "bin": {
+    "spotpilot": "bin/spotpilot.js",
+    "spotpilot-mcp": "bin/spotpilot-mcp.js",
+    "spotpilot-install": "bin/spotpilot-install.js",
+    "spotpilot-uninstall": "bin/spotpilot-uninstall.js",
+    "spotpilot-update": "bin/spotpilot-update.js",
+    "spotpilot-doctor": "bin/spotpilot-doctor.js"
+  },
+  "scripts": {
+    "postinstall": "node scripts/postinstall.js",
+    "check": "node --check bin/spotpilot.js && node --check bin/spotpilot-mcp.js && node --check bin/spotpilot-install.js && node --check bin/spotpilot-uninstall.js && node --check bin/spotpilot-update.js && node --check bin/spotpilot-doctor.js && node --check lib/run.js && node --check scripts/postinstall.js",
+    "add": "node bin/spotpilot-install.js",
+    "remove": "node bin/spotpilot-uninstall.js",
+    "update:mcp": "node bin/spotpilot-update.js",
+    "doctor": "node bin/spotpilot-doctor.js",
+    "pack:dry": "npm pack --dry-run"
+  },
+  "files": [
+    "bin/",
+    "lib/",
+    "scripts/",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

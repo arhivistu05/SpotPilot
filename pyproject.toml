@@ -1,0 +1,66 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "spotpilot"
+version = "0.1.0"
+description = "Spotify MCP server, CLI, and plugin for Claude Code, Codex, opencode, and Antigravity"
+readme = "README.md"
+license = {text = "Apache-2.0"}
+authors = [{name = "Spotpilot Contributors"}]
+keywords = [
+  "spotify",
+  "mcp",
+  "model-context-protocol",
+  "playlist",
+  "music",
+  "claude-code",
+  "codex",
+  "opencode",
+  "antigravity",
+  "ai-agents",
+  "cli",
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: End Users/Desktop",
+  "Operating System :: MacOS",
+  "Operating System :: Microsoft :: Windows",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3",
+  "Topic :: Multimedia :: Sound/Audio",
+  "Topic :: Software Development :: Libraries :: Python Modules",
+]
+requires-python = ">=3.10"
+dependencies = [
+  "httpx>=0.27",
+  "keyring>=24",
+  "mcp>=1.12,<2",
+]
+
+[project.optional-dependencies]
+browser = ["playwright>=1.45"]
+dev = ["pytest>=8.0"]
+
+[project.urls]
+Homepage = "https://github.com/FiredMosquito831/Spotpilot"
+Repository = "https://github.com/FiredMosquito831/Spotpilot"
+
+[project.scripts]
+spotpilot = "spotpilot.cli:main"
+spotpilot-mcp = "spotpilot.mcp_server:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+spotpilot = [
+  "data/*.md",
+  "data/commands/*.md",
+  "data/skills/*/SKILL.md",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".", "src"]

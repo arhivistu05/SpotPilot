@@ -1,0 +1,16 @@
+{
+  "name": "spotpilot",
+  "version": "0.1.0",
+  "description": "Spotify MCP server and commands for Claude Code, Codex, opencode, and Antigravity",
+  "author": {
+    "name": "Spotpilot Contributors"
+  },
+  "homepage": "https://github.com/FiredMosquito831/Spotpilot",
+  "repository": "https://github.com/FiredMosquito831/Spotpilot",
+  "keywords": [
+    "spotify",
+    "playlist",
+    "music",
+    "mcp"
+  ]
+}

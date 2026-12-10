@@ -1,0 +1,25 @@
+{
+  "name": "spotpilot",
+  "version": "0.1.0",
+  "description": "Spotify MCP server and commands for Codex",
+  "author": {
+    "name": "Spotpilot Contributors"
+  },
+  "homepage": "https://github.com/FiredMosquito831/Spotpilot",
+  "repository": "https://github.com/FiredMosquito831/Spotpilot",
+  "skills": "./skills/",
+  "keywords": [
+    "spotify",
+    "playlist",
+    "music",
+    "mcp"
+  ],
+  "interface": {
+    "displayName": "Spotpilot",
+    "category": "Entertainment",
+    "capabilities": [
+      "Read",
+      "Write"
+    ]
+  }
+}
