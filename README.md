@@ -1,7 +1,6 @@
 <p align="center">
   <img src="Spotpilot Aviation Music Emblem.png" alt="SpotPilot Logo" width="500">
 </p>
-# 🎧 SpotPilot
 
 ### Spotify MCP Server, CLI & Multi-Agent Plugin
 
