@@ -1,73 +1,116 @@
-<<<<<<< HEAD
-# Spotpilot: Spotify MCP Server, CLI & Plugin
+# 🎧 SpotPilot
 
-Client Python, CLI (JSON), server MCP și plugin multi-agent pentru Spotify — compatibil cu **Antigravity**, **Claude Code**, **Codex** și **opencode** (inspirat de arhitectura [ase-moodle-mcp](https://github.com/FiredMosquito831/ase-moodle-mcp)).
+### Spotify MCP Server, CLI & Multi-Agent Plugin
 
-## Ce poate face
+**Your music. Your journey.**
 
-- **Conectare prin browser (OAuth 2.0 PKCE):** `spotpilot login` / `spotify_login` sau `/spotpilot-connect` pornește un server local de callback pe `http://127.0.0.1:8888/callback` și deschide browserul pentru autorizare Spotify (fără `client_secret`). Tokenurile sunt salvate în Credential Manager / Keyring (și nu sunt afișate niciodată).
-- **Deconectare curată (`disconnect`):** `spotpilot disconnect` / `spotify_disconnect` sau `/spotpilot-disconnect` șterge tokenurile locale (și opțional profilul izolat de browser cu `--forget-browser`).
-- **Citește librăria utilizatorului:** playlisturi (`list_playlists`, `get_playlist`), piese apreciate (`liked_tracks`), albume salvate (`saved_albums`), artiști urmăriți (`followed_artists`), top piese & artiști (`top_items`), ascultate recent (`recently_played`), verificare librărie (`check_library`).
-- **Citește catalogul Spotify:** căutare (`search_spotify`), detalii piesă/album/artist (`get_track`, `get_album`, `get_artist`).
-- **Creează și actualizează playlisturi (cu confirmare explicită):** `create_playlist`, `add_tracks`, `remove_tracks`, `update_playlist`, `save_to_library`, `remove_from_library` (aliniat cu rutele Spotify Web API 2026: `POST /me/playlists`, `/playlists/{id}/items`, `/me/library`).
+SpotPilot is an AI-powered Spotify integration that brings music discovery, library management, and playlist control directly to your AI assistant.
 
-## Configurare Spotify Developer App (o singură dată)
+It provides a Python client, a command-line interface (CLI), an MCP server, and a multi-agent plugin compatible with **Antigravity, Claude Code, Codex, and opencode**.
 
-1. Deschide [Spotify Developer Dashboard](https://developer.spotify.com/dashboard) și creează o aplicație (necesită cont Spotify Premium conform politicii Spotify din 2026).
-2. La **Redirect URIs**, adaugă:
+## ✨ Features
+
+- 🔐 **Browser-Based Authentication (OAuth 2.0 PKCE):** Connect your Spotify account using `spotpilot login`, `spotify_login`, or `/spotpilot-connect`. A local callback server starts at `http://127.0.0.1:8888/callback` and opens your browser for authorization. No Client Secret is required.
+- 🛡️ **Secure Credential Storage:** Access and refresh tokens are stored securely using the operating system's Credential Manager or Keyring. Tokens are never exposed in command output.
+- 🔌 **Clean Account Disconnection:** Use `spotpilot disconnect`, `spotify_disconnect`, or `/spotpilot-disconnect` to remove locally stored credentials. Optionally remove the isolated browser profile using `--forget-browser`.
+- 🎵 **Personal Music Library:** Browse playlists (`list_playlists`, `get_playlist`), liked tracks (`liked_tracks`), saved albums (`saved_albums`), followed artists (`followed_artists`), top tracks and artists (`top_items`), recently played tracks (`recently_played`), and library information (`check_library`).
+- 🔎 **Spotify Catalog Search:** Search for tracks, albums, artists, and playlists using `search_spotify`. Retrieve detailed information through `get_track`, `get_album`, and `get_artist`.
+- 📝 **Playlist Management:** Create and update playlists, add or remove tracks, and manage saved content using `create_playlist`, `add_tracks`, `remove_tracks`, `update_playlist`, `save_to_library`, and `remove_from_library`.
+- 🤖 **Multi-Agent Integration:** Use SpotPilot through supported AI coding assistants and their MCP integrations.
+- ⚡ **Confirmation-Based Actions:** Playlist modifications and other supported write operations require explicit confirmation before execution.
+
+## 🛠️ Spotify Developer App Setup
+
+A Spotify Developer application is required to authenticate SpotPilot.
+
+1. Visit the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard).
+2. Create a new application, following Spotify's current developer access requirements.
+3. Navigate to **Settings → Redirect URIs** and add:
+
    ```text
    http://127.0.0.1:8888/callback
    ```
-   > **Important:** Spotify interzice `localhost` în Redirect URI; folosește explicit `127.0.0.1`.
-3. Copiază **Client ID** (nu ai nevoie de Client Secret pentru PKCE).
 
-## Instalare & Conectare
+   > ⚠️ **Important:** Use `127.0.0.1` instead of `localhost` for the redirect URI.
 
-Cu `uv` / `pipx` / `pip`:
+4. Copy your **Client ID**. A Client Secret is not required when using OAuth 2.0 PKCE.
+
+## 📦 Installation & Authentication
+
+Install SpotPilot using `pip`, `pipx`, or `uv`.
+
+### Using pip
 
 ```bash
 pip install -e .
+```
+
+### Using uv
+
+```bash
+uv run spotpilot login --client-id <CLIENT_ID>
+```
+
+### Connect your Spotify account
+
+```bash
 spotpilot login --client-id <CLIENT_ID>
+```
+
+After authentication, install the integrations and run the diagnostic check:
+
+```bash
 spotpilot install
 spotpilot doctor
 ```
 
-Sau din folderul local cu `uv`:
+To verify your authentication status:
 
 ```bash
-uv run spotpilot login --client-id <CLIENT_ID>
-uv run spotpilot auth-status
+spotpilot auth-status
 ```
 
-## Comenzi CLI
+## 💻 CLI Commands
 
-| Comandă | Ce face |
+| Command | Description |
 |---|---|
-| `spotpilot login` / `connect` | Conectare Spotify prin browser (OAuth 2.0 PKCE) |
-| `spotpilot disconnect` / `logout` | Deconectare și ștergere tokenuri (`--forget-browser` pentru profilul Playwright) |
-| `spotpilot auth-status` | Verifică sesiunea activă fără a afișa tokenul |
-| `spotpilot whoami` | Profilul Spotify conectat |
-| `spotpilot playlists` | Listează playlisturile utilizatorului |
-| `spotpilot playlist <id>` | Detalii și piese dintr-un playlist |
-| `spotpilot liked` | Piesele apreciate (Liked Songs) |
-| `spotpilot albums` / `artists` | Albumele salvate / artiștii urmăriți |
-| `spotpilot top --type tracks` | Top piese sau artiști (`short_term`, `medium_term`, `long_term`) |
-| `spotpilot recent` | Piese ascultate recent |
-| `spotpilot search "<query>"` | Caută piese, albume, artiști, playlisturi pe Spotify |
-| `spotpilot create-playlist "<nume>" --uris ... --yes` | Creează un playlist și adaugă piese |
-| `spotpilot add-tracks <playlist_id> <uris...> --yes` | Adaugă piese într-un playlist |
-| `spotpilot remove-tracks <playlist_id> <uris...> --yes` | Șterge piese dintr-un playlist |
-| `spotpilot install` / `uninstall` / `doctor` | Instalează/verifică pluginul și serverul MCP în Antigravity, Claude Code, Codex, opencode |
+| `spotpilot login` / `connect` | Connect to Spotify through browser-based OAuth 2.0 PKCE. |
+| `spotpilot disconnect` / `logout` | Disconnect your account and remove local credentials. |
+| `spotpilot auth-status` | Check authentication status without exposing tokens. |
+| `spotpilot whoami` | Display the connected Spotify profile. |
+| `spotpilot playlists` | List your Spotify playlists. |
+| `spotpilot playlist <id>` | Display playlist details and tracks. |
+| `spotpilot liked` | List your liked songs. |
+| `spotpilot albums` / `artists` | List saved albums and followed artists. |
+| `spotpilot top --type tracks` | Retrieve your top tracks or artists. |
+| `spotpilot recent` | Display recently played tracks. |
+| `spotpilot search "<query>"` | Search Spotify for tracks, albums, artists, and playlists. |
+| `spotpilot create-playlist "<name>" --uris ... --yes` | Create a playlist and add tracks. |
+| `spotpilot add-tracks <playlist_id> <uris...> --yes` | Add tracks to an existing playlist. |
+| `spotpilot remove-tracks <playlist_id> <uris...> --yes` | Remove tracks from a playlist. |
+| `spotpilot install` | Install integrations and MCP server configurations. |
+| `spotpilot uninstall` | Remove installed integrations. |
+| `spotpilot doctor` | Diagnose installation and configuration issues. |
 
-## Slash commands (în plugin)
+## 🤖 Plugin Slash Commands
 
-- `/spotpilot-connect` — verifică statusul și conectează contul Spotify prin browser
-- `/spotpilot-disconnect` — deconectează contul Spotify și curăță tokenurile locale
-- `/spotpilot-status` — afișează contul conectat, scopes și sursa tokenului
-- `/spotpilot-library` — rezumă librăria muzicală a utilizatorului
-- `/spotpilot-search` — caută pe Spotify
-- `/spotpilot-playlist` — creează un playlist pe baza gusturilor și a căutărilor (cu confirmare)
-=======
-# SpotPilot
-SpotPilot is an AI-powered Spotify MCP server designed to bring music discovery and management closer to your AI assistant.
->>>>>>> a42adc3c8bb239ff68d5b4418becab08a3fcf2be
+SpotPilot provides dedicated slash commands for supported AI assistant environments.
+
+| Command | Description |
+|---|---|
+| `/spotpilot-connect` | Check authentication status and connect your Spotify account. |
+| `/spotpilot-disconnect` | Disconnect your Spotify account and remove local credentials. |
+| `/spotpilot-status` | Display the connected account, granted scopes, and token source. |
+| `/spotpilot-library` | Generate an overview of your personal music library. |
+| `/spotpilot-search` | Search the Spotify catalog. |
+| `/spotpilot-playlist` | Create a playlist based on your musical preferences and search results, with explicit confirmation. |
+
+## 🎶 Built for Music Discovery
+
+Whether you want to explore new artists, organize your favorite albums, create personalized playlists, or control playback, SpotPilot connects your Spotify experience with the capabilities of AI assistants.
+
+**Discover music. Manage your library. Take control of your listening experience.**
+
+---
+
+### 💚 SpotPilot — Your Music. Your Journey.
