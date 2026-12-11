@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="main/Spotpilot Aviation Music Emblem.png" alt="SpotPilot Logo" width="500">
+  <img src="Spotpilot Aviation Music Emblem.png" alt="SpotPilot Logo" width="500">
 </p>
 # 🎧 SpotPilot
 
