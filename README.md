@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Spotpilot: Spotify MCP Server, CLI & Plugin
 
 Client Python, CLI (JSON), server MCP și plugin multi-agent pentru Spotify — compatibil cu **Antigravity**, **Claude Code**, **Codex** și **opencode** (inspirat de arhitectura [ase-moodle-mcp](https://github.com/FiredMosquito831/ase-moodle-mcp)).
@@ -66,3 +67,7 @@ uv run spotpilot auth-status
 - `/spotpilot-library` — rezumă librăria muzicală a utilizatorului
 - `/spotpilot-search` — caută pe Spotify
 - `/spotpilot-playlist` — creează un playlist pe baza gusturilor și a căutărilor (cu confirmare)
+=======
+# SpotPilot
+SpotPilot is an AI-powered Spotify MCP server designed to bring music discovery and management closer to your AI assistant.
+>>>>>>> a42adc3c8bb239ff68d5b4418becab08a3fcf2be
