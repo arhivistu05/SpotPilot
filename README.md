@@ -97,6 +97,14 @@ spotpilot auth-status
 | `spotpilot install` | Install integrations and MCP server configurations. |
 | `spotpilot uninstall` | Remove installed integrations. |
 | `spotpilot doctor` | Diagnose installation and configuration issues. |
+| `spotpilot now-playing` | Display the track currently playing. |
+| `spotpilot identify-cover <path_or_url>` | Identify one or more albums from a cover image. |
+| `spotpilot compare-covers <image_a> <image_b>` | Compare two cover images visually. |
+| `spotpilot dashboard` | Generate a listening dashboard as PNG, HTML, or both. |
+| `spotpilot sync` | Save recent plays to the local listening history. |
+| `spotpilot sync-install --interval 30` | Sync automatically in the background (Windows Task Scheduler). |
+| `spotpilot sync-status` / `sync-uninstall` | Check or remove the background sync task. |
+| `spotpilot import-history <path>` | Import a Spotify data export (ZIP, folder, or JSON). |
 
 ## 🤖 Plugin Slash Commands
 
@@ -110,6 +118,8 @@ SpotPilot provides dedicated slash commands for supported AI assistant environme
 | `/spotpilot-library` | Generate an overview of your personal music library. |
 | `/spotpilot-search` | Search the Spotify catalog. |
 | `/spotpilot-playlist` | Create a playlist based on your musical preferences and search results, with explicit confirmation. |
+| `/spotpilot-cover` | Identify albums from a picture of their covers. |
+| `/spotpilot-dashboard` | Generate a PNG dashboard from your Spotify data. |
 
 ## 🎶 Built for Music Discovery
 
