@@ -18,6 +18,8 @@ def test_bundled_skill_and_commands_present() -> None:
     cmds = dict(skills.bundled_commands())
     assert "spotpilot-connect.md" in cmds
     assert "spotpilot-disconnect.md" in cmds
+    assert "spotpilot-cover.md" in cmds
+    assert "spotpilot-dashboard.md" in cmds
     assert "spotpilot-playlist.md" in cmds
 
 

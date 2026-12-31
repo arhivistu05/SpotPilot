@@ -8,11 +8,12 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from . import auth, install as installer, library, playlists
+from . import auth, dashboard, install as installer, library, playlists, sync, vision
 from .client import SpotifyAPIError, SpotifyClient
-from .config import DEFAULT_REDIRECT_URI
+from .config import DEFAULT_REDIRECT_URI, load_tokens
 from .harnesses import DEFAULT_SOURCE, TARGETS
 from .playlists import NeedsConfirmationError
+from .vision import VisionError
 
 
 def _out(data: Any) -> int:
@@ -83,6 +84,20 @@ def build_parser() -> argparse.ArgumentParser:
     p_rec = sub.add_parser("recent", help="Piesele ascultate recent")
     p_rec.add_argument("--limit", type=int, default=25)
 
+    sub.add_parser("now-playing", help="Piesa care canta acum pe Spotify")
+
+    p_sync = sub.add_parser("sync", help="Sincronizeaza redarile recente in ~/.spotpilot/history.json")
+    p_sync.add_argument("--limit", type=int, default=50)
+
+    p_si = sub.add_parser("sync-install", help="Configureaza sincronizare automata in fundal (Task Scheduler)")
+    p_si.add_argument("--interval", type=int, default=30, help="Interval in minute (implicit 30)")
+
+    sub.add_parser("sync-uninstall", help="Dezactiveaza sincronizarea automata")
+    sub.add_parser("sync-status", help="Verifica task-ul de sincronizare automata")
+
+    p_imp = sub.add_parser("import-history", help="Importa istoricul oficial Spotify (ZIP / folder / JSON)")
+    p_imp.add_argument("path", help="Cale catre fisierul ZIP, folder sau JSON Spotify")
+
     p_chk = sub.add_parser("check-library", help="Verifica daca URI-urile sunt salvate in librarie")
     p_chk.add_argument("uris", nargs="+")
 
@@ -106,6 +121,50 @@ def build_parser() -> argparse.ArgumentParser:
     p_ar.add_argument("artist_id")
     p_ar.add_argument("--no-albums", action="store_true")
     p_ar.add_argument("--limit", type=int, default=20)
+
+    # Vision / Cover recognition
+    p_cov = sub.add_parser("identify-cover", help="Identifica unul sau mai multe albume dupa poza copertei")
+    p_cov.add_argument("image_source", help="Cale locala, file://, http(s):// sau data:image URI")
+    p_cov.add_argument("--query", dest="query_hint", help="Text/titlu/indicii (separa albume multiple cu ';')")
+    p_cov.add_argument("--queries", nargs="*", dest="query_hints", help="Lista de indicii pentru poze cu mai multe albume")
+    p_cov.add_argument("--artist", dest="artist_hint", help="Artist banuit sau vizibil pe coperta")
+    p_cov.add_argument("--single-cover", action="store_true", help="Dezactiveaza segmentarea multi-album")
+    p_cov.add_argument("--max-regions", type=int, default=9)
+    p_cov.add_argument("--include-library", action="store_true", help="Include si albumele din libraria userului")
+    p_cov.add_argument("--no-spotify", action="store_true")
+    p_cov.add_argument("--no-itunes", action="store_true")
+    p_cov.add_argument("--no-deezer", action="store_true")
+    p_cov.add_argument("--no-musicbrainz", action="store_true")
+    p_cov.add_argument("--no-metal-archives", action="store_true")
+    p_cov.add_argument("--max-candidates", type=int, default=40)
+    p_cov.add_argument("--top", type=int, default=5)
+
+    p_cmp = sub.add_parser("compare-covers", help="Compara vizual doua imagini de coperta")
+    p_cmp.add_argument("image_a")
+    p_cmp.add_argument("image_b")
+
+    # Dashboard PNG/HTML
+    p_dash = sub.add_parser("dashboard", help="Genereaza un dashboard dinamic PNG din datele Spotify API")
+    p_dash.add_argument("--period", default="recent", help="recent | 4_weeks | 6_months | all_time")
+    p_dash.add_argument("--start-date", default=None, help="Data inceput YYYY-MM-DD")
+    p_dash.add_argument("--end-date", default=None, help="Data sfarsit YYYY-MM-DD")
+    p_dash.add_argument("--title", default=None)
+    p_dash.add_argument("--accent-title", default=None)
+    p_dash.add_argument("--subtitle", default=None)
+    p_dash.add_argument("--list", dest="primary_list", choices=("albums", "artists", "tracks", "playlists"), default="albums")
+    p_dash.add_argument("--spotlight", dest="spotlight_type", choices=("track", "artist", "album"), default="track")
+    p_dash.add_argument("--chart-style", choices=("donut", "pie"), default="donut")
+    p_dash.add_argument("--top", dest="top_n", type=int, default=5)
+    p_dash.add_argument("--theme", choices=("violet", "emerald", "crimson", "amber"), default="violet")
+    p_dash.add_argument("--playlist-id", default=None)
+    p_dash.add_argument("--artist", dest="artist_filter", default=None)
+    p_dash.add_argument("--no-genres", action="store_true")
+    p_dash.add_argument("--no-spotlight", action="store_true")
+    p_dash.add_argument("--daily-chart", dest="show_daily_chart", action="store_true")
+    p_dash.add_argument("--no-user-footer", action="store_true")
+    p_dash.add_argument("--format", dest="output_format", choices=("png", "html", "both"), default="png")
+    p_dash.add_argument("--out", dest="out_path", default=None)
+    p_dash.add_argument("--open", dest="open_browser", action="store_true")
 
     # Writes
     p_cp = sub.add_parser("create-playlist", help="Creeaza un playlist nou pe Spotify")
@@ -198,6 +257,38 @@ def main(argv: list[str] | None = None) -> int:
         if cmd == "doctor":
             steps = installer.doctor()
             return _out({"steps": [s.to_dict() for s in steps]})
+        if cmd == "sync-install":
+            return _out(sync.install_sync_task(interval_minutes=args.interval))
+        if cmd == "sync-uninstall":
+            return _out(sync.uninstall_sync_task())
+        if cmd == "sync-status":
+            return _out(sync.sync_task_status())
+        if cmd == "import-history":
+            return _out(sync.import_streaming_history(args.path))
+        if cmd == "compare-covers":
+            return _out(vision.compare_images(args.image_a, args.image_b))
+        if cmd == "identify-cover":
+            cov_kwargs = dict(
+                query_hint=args.query_hint,
+                query_hints=args.query_hints,
+                artist_hint=args.artist_hint,
+                multi_cover=not args.single_cover,
+                max_regions=args.max_regions,
+                include_library=args.include_library,
+                include_spotify_search=not args.no_spotify,
+                include_itunes=not args.no_itunes,
+                include_deezer=not args.no_deezer,
+                include_musicbrainz=not args.no_musicbrainz,
+                include_metal_archives=not args.no_metal_archives,
+                max_candidates=args.max_candidates,
+                top_k=args.top,
+            )
+            if load_tokens() is not None and (args.include_library or not args.no_spotify):
+                with SpotifyClient() as client:
+                    return _out(vision.identify_cover(client, args.image_source, **cov_kwargs))
+            cov_kwargs["include_library"] = False
+            cov_kwargs["include_spotify_search"] = False
+            return _out(vision.identify_cover(None, args.image_source, **cov_kwargs))
 
         with SpotifyClient() as client:
             if cmd == "whoami":
@@ -230,6 +321,10 @@ def main(argv: list[str] | None = None) -> int:
             if cmd == "recent":
                 items = library.recently_played(client, limit=args.limit)
                 return _out({"count": len(items), "items": items})
+            if cmd == "now-playing":
+                return _out(library.now_playing(client))
+            if cmd == "sync":
+                return _out(sync.sync_recent_plays(client, limit=args.limit))
             if cmd == "check-library":
                 items = library.check_library(client, args.uris)
                 return _out({"count": len(items), "items": items})
@@ -242,6 +337,32 @@ def main(argv: list[str] | None = None) -> int:
                 return _out(library.get_album(client, args.album_id, include_tracks=not args.no_tracks, market=args.market))
             if cmd == "artist":
                 return _out(library.get_artist(client, args.artist_id, include_albums=not args.no_albums, album_limit=args.limit))
+            if cmd == "dashboard":
+                return _out(
+                    dashboard.generate_dashboard(
+                        client,
+                        period=args.period,
+                        start_date=args.start_date,
+                        end_date=args.end_date,
+                        title=args.title,
+                        accent_title=args.accent_title,
+                        subtitle=args.subtitle,
+                        primary_list=args.primary_list,
+                        spotlight_type=args.spotlight_type,
+                        chart_style=args.chart_style,
+                        top_n=args.top_n,
+                        theme=args.theme,
+                        playlist_id=args.playlist_id,
+                        artist_filter=args.artist_filter,
+                        show_genres=not args.no_genres,
+                        show_spotlight=not args.no_spotlight,
+                        show_daily_chart=args.show_daily_chart,
+                        show_user_footer=not args.no_user_footer,
+                        output_format=args.output_format,
+                        out_path=args.out_path,
+                        open_browser=args.open_browser,
+                    )
+                )
             if cmd == "create-playlist":
                 return _out(
                     playlists.create_playlist(
@@ -294,7 +415,7 @@ def main(argv: list[str] | None = None) -> int:
             code=2,
             extra={"needs_confirmation": True, "action": exc.action, "preview": exc.preview},
         )
-    except (auth.AuthError, SpotifyAPIError, ValueError) as exc:
+    except (auth.AuthError, SpotifyAPIError, VisionError, ValueError, RuntimeError) as exc:
         return _err(type(exc).__name__, str(exc), code=1)
 
     return 1

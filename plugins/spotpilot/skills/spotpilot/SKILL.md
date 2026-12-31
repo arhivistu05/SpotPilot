@@ -19,7 +19,7 @@ Talk to the user's Spotify account through the `spotpilot` MCP server or the `sp
 
 ## Confirmation Rule
 
-- **Reads** run whenever the user asks: `auth_status`, `whoami`, `list_playlists`, `get_playlist`, `liked_tracks`, `saved_albums`, `followed_artists`, `top_items`, `recently_played`, `check_library`, `search_spotify`, `get_track`, `get_album`, `get_artist`.
+- **Reads** run whenever the user asks: `auth_status`, `whoami`, `list_playlists`, `get_playlist`, `liked_tracks`, `saved_albums`, `followed_artists`, `top_items`, `recently_played`, `check_library`, `search_spotify`, `get_track`, `get_album`, `get_artist`, `identify_cover`, `compare_covers`.
 - **Writes** modify the user's Spotify account: `create_playlist`, `add_tracks`, `remove_tracks`, `update_playlist`, `save_to_library`, `remove_from_library`.
   - Each write tool requires `confirm=true` (CLI: `--yes`).
   - Before calling with `confirm=true`, show the user the exact playlist name/target and the exact list of tracks/changes, and wait for explicit approval in this conversation.
@@ -32,6 +32,12 @@ Talk to the user's Spotify account through the `spotpilot` MCP server or the `sp
 3. Present the proposed playlist name, description, visibility (`public=false` by default unless asked otherwise), and tracklist (`Artist — Title`) to the user.
 4. After explicit confirmation, call `create_playlist(name=..., description=..., public=..., uris=[...], confirm=true)`.
 
+## Album Cover Recognition Workflow
+
+1. When the user attaches an image with one or multiple album covers (grid, collage, or photo of multiple vinyls/CDs), extract any visible clues/artist/album names for each visible album and pass them via `query_hints=[...]` (or `query_hint="..."`) to `identify_cover(image_source=...)`.
+2. `identify_cover` automatically segments multiple album regions (`regions_detected`, `regions[]`), computes perceptual hashes (`dHash`/`vHash`/`aHash` + color grid), and searches across the open internet (**Spotify Catalog**, **iTunes**, **Deezer**, **MusicBrainz/Cover Art Archive**, and **Metal Archives** when not Cloudflare-gated) — without needing the album to be in the user's library (`include_library=false` by default).
+3. To verify a specific track/album cover directly, call `compare_covers(image_a, image_b)`.
+
 ## Available Slash Commands
 
 - `/spotpilot-connect`: Check status and connect to Spotify via browser.
@@ -39,4 +45,6 @@ Talk to the user's Spotify account through the `spotpilot` MCP server or the `sp
 - `/spotpilot-status`: Show current connected account, scopes, and token storage.
 - `/spotpilot-library`: Summarize the user's Spotify library (playlists, liked songs, top items, recent plays).
 - `/spotpilot-search`: Search tracks, albums, artists, or playlists on Spotify.
+- `/spotpilot-cover`: Identify an album from an attached cover image and find it on Spotify / internet.
+- `/spotpilot-dashboard`: Generate a dynamic PNG listening dashboard from real Spotify API data.
 - `/spotpilot-playlist`: Curate and create a playlist from the user's taste and Spotify catalog.
