@@ -51,6 +51,7 @@ DEFAULT_SCOPES = (
     "user-library-modify",
     "user-top-read",
     "user-read-recently-played",
+    "user-read-currently-playing",
     "user-follow-read",
     "playlist-read-private",
     "playlist-read-collaborative",

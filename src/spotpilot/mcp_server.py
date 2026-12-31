@@ -13,8 +13,9 @@ from typing import Any
 from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
 
-from . import auth, library, playlists
+from . import auth, dashboard, library, playlists, sync, vision
 from .client import SpotifyClient
+from .config import load_tokens
 from .playlists import NeedsConfirmationError
 
 READ = ToolAnnotations(readOnlyHint=True, openWorldHint=True)
@@ -29,7 +30,7 @@ mcp = FastMCP(
         "Use spotify_disconnect to log out and clear local tokens. "
         "Read tools (auth_status, whoami, list_playlists, get_playlist, liked_tracks, saved_albums, "
         "followed_artists, top_items, recently_played, check_library, search_spotify, get_track, "
-        "get_album, get_artist) are safe whenever the user asks. "
+        "get_album, get_artist, identify_cover, compare_covers) are safe whenever the user asks. "
         "Write tools (create_playlist, add_tracks, remove_tracks, update_playlist, save_to_library, "
         "remove_from_library) require confirm=true, set ONLY after showing the user the exact target "
         "and items and receiving explicit approval in the conversation."
@@ -44,6 +45,14 @@ def _c() -> SpotifyClient:
     if _client is None:
         _client = SpotifyClient()
     return _client
+
+
+def _optional_c() -> SpotifyClient | None:
+    if _client is not None:
+        return _client
+    if load_tokens() is None:
+        return None
+    return _c()
 
 
 def _reset_client() -> None:
@@ -180,6 +189,24 @@ def recently_played(limit: int = 25) -> dict[str, Any]:
 
 
 @mcp.tool(annotations=READ)
+def now_playing() -> dict[str, Any]:
+    """Return the track currently playing on Spotify (requires user-read-currently-playing scope)."""
+    return library.now_playing(_c())
+
+
+@mcp.tool(annotations=LOCAL)
+def sync_history(limit: int = 50) -> dict[str, Any]:
+    """Fetch recent Spotify plays and append new ones into ~/.spotpilot/history.json."""
+    return sync.sync_recent_plays(_c(), limit=limit)
+
+
+@mcp.tool(annotations=LOCAL)
+def import_history(path: str) -> dict[str, Any]:
+    """Import Spotify Extended Streaming History (ZIP, folder, or JSON) into ~/.spotpilot/history.json."""
+    return sync.import_streaming_history(path)
+
+
+@mcp.tool(annotations=READ)
 def check_library(uris: list[str]) -> dict[str, Any]:
     """Check whether the given Spotify URIs (e.g. spotify:track:...) are saved in the user's library."""
     return _list(library.check_library(_c(), uris))
@@ -216,6 +243,111 @@ def get_album(album_id: str, include_tracks: bool = True, market: str | None = N
 def get_artist(artist_id: str, include_albums: bool = True, album_limit: int = 20) -> dict[str, Any]:
     """Get details and releases for a Spotify artist by ID."""
     return library.get_artist(_c(), artist_id, include_albums=include_albums, album_limit=album_limit)
+
+
+@mcp.tool(annotations=READ)
+def identify_cover(
+    image_source: str,
+    query_hint: str | None = None,
+    query_hints: list[str] | None = None,
+    artist_hint: str | None = None,
+    multi_cover: bool = True,
+    max_regions: int = 9,
+    include_library: bool = False,
+    include_spotify_search: bool = True,
+    include_itunes: bool = True,
+    include_deezer: bool = True,
+    include_musicbrainz: bool = True,
+    include_metal_archives: bool = True,
+    max_candidates: int = 40,
+    top_k: int = 5,
+) -> dict[str, Any]:
+    """Identify one or multiple album covers from a local image path, http(s) URL, or data URI.
+    Automatically segments multiple album covers in collages/grids/photos (multi_cover=true).
+    Searches globally across Spotify Catalog, iTunes, Deezer, MusicBrainz/Cover Art Archive,
+    and Metal Archives (without needing the album in the user's library), verifying every candidate
+    with perceptual hashing (dHash/vHash/aHash + color grid).
+    """
+    return vision.identify_cover(
+        _optional_c(),
+        image_source,
+        query_hint=query_hint,
+        query_hints=query_hints,
+        artist_hint=artist_hint,
+        multi_cover=multi_cover,
+        max_regions=max_regions,
+        include_library=include_library,
+        include_spotify_search=include_spotify_search,
+        include_itunes=include_itunes,
+        include_deezer=include_deezer,
+        include_musicbrainz=include_musicbrainz,
+        include_metal_archives=include_metal_archives,
+        max_candidates=max_candidates,
+        top_k=top_k,
+    )
+
+
+@mcp.tool(annotations=READ)
+def compare_covers(image_a: str, image_b: str) -> dict[str, Any]:
+    """Compare two cover images (paths or URLs) visually using perceptual hashing and color grid similarity."""
+    return vision.compare_images(image_a, image_b)
+
+
+@mcp.tool(annotations=LOCAL)
+def generate_dashboard(
+    period: str = "recent",
+    start_date: str | None = None,
+    end_date: str | None = None,
+    title: str | None = None,
+    accent_title: str | None = None,
+    subtitle: str | None = None,
+    primary_list: str = "albums",
+    spotlight_type: str = "track",
+    chart_style: str = "donut",
+    top_n: int = 5,
+    theme: str = "violet",
+    playlist_id: str | None = None,
+    artist_filter: str | None = None,
+    show_genres: bool = True,
+    show_spotlight: bool = True,
+    show_daily_chart: bool = False,
+    show_user_footer: bool = True,
+    output_format: str = "png",
+    out_path: str | None = None,
+    open_browser: bool = False,
+) -> dict[str, Any]:
+    """Generate a dynamic SpotPilot listening dashboard as a PNG image (default) from real Spotify API data.
+    period: 'recent', '4_weeks' ('short_term'), '6_months' ('medium_term'), 'all_time' ('long_term').
+    start_date / end_date: optional YYYY-MM-DD range (filters local history + recently played).
+    primary_list: 'albums', 'artists', 'tracks', or 'playlists'.
+    chart_style: 'donut' or 'pie'.
+    spotlight_type: 'track', 'artist', or 'album'.
+    theme: 'violet', 'emerald', 'crimson', or 'amber'.
+    output_format: 'png' (default), 'html', or 'both'.
+    """
+    return dashboard.generate_dashboard(
+        _c(),
+        period=period,
+        start_date=start_date,
+        end_date=end_date,
+        title=title,
+        accent_title=accent_title,
+        subtitle=subtitle,
+        primary_list=primary_list,
+        spotlight_type=spotlight_type,
+        chart_style=chart_style,
+        top_n=top_n,
+        theme=theme,
+        playlist_id=playlist_id,
+        artist_filter=artist_filter,
+        show_genres=show_genres,
+        show_spotlight=show_spotlight,
+        show_daily_chart=show_daily_chart,
+        show_user_footer=show_user_footer,
+        output_format=output_format,
+        out_path=out_path,
+        open_browser=open_browser,
+    )
 
 
 # ---------- scriere playlisturi & librarie ----------

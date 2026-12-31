@@ -16,6 +16,19 @@ def _external_url(obj: dict[str, Any] | None) -> str | None:
     return None
 
 
+def _pick_cover_url(obj: dict[str, Any] | None, *, prefer_width: int = 300) -> str | None:
+    if not isinstance(obj, dict):
+        return None
+    images = [im for im in (obj.get("images") or []) if isinstance(im, dict) and im.get("url")]
+    if not images:
+        return None
+    sized = [im for im in images if isinstance(im.get("width"), (int, float))]
+    if sized:
+        best = min(sized, key=lambda im: abs(float(im["width"]) - prefer_width))
+        return str(best["url"])
+    return str(images[0]["url"])
+
+
 def format_artist(artist: dict[str, Any]) -> dict[str, Any]:
     out: dict[str, Any] = {
         "id": artist.get("id"),
@@ -42,6 +55,7 @@ def format_album(album: dict[str, Any]) -> dict[str, Any]:
         "album_type": album.get("album_type"),
         "release_date": album.get("release_date"),
         "total_tracks": album.get("total_tracks"),
+        "cover_url": _pick_cover_url(album),
         "uri": album.get("uri"),
         "url": _external_url(album),
     }
@@ -62,6 +76,7 @@ def format_track(track: dict[str, Any], *, added_at: str | None = None) -> dict[
         "album": album.get("name"),
         "album_id": album.get("id"),
         "release_date": album.get("release_date"),
+        "cover_url": _pick_cover_url(album),
         "duration_ms": track.get("duration_ms"),
         "explicit": track.get("explicit"),
         "uri": track.get("uri"),
@@ -87,6 +102,7 @@ def format_playlist(playlist: dict[str, Any]) -> dict[str, Any]:
         "owner": owner.get("display_name") or owner.get("id"),
         "owner_id": owner.get("id"),
         "total_items": total,
+        "cover_url": _pick_cover_url(playlist),
         "snapshot_id": playlist.get("snapshot_id"),
         "uri": playlist.get("uri"),
         "url": _external_url(playlist),
@@ -304,6 +320,20 @@ def recently_played(client: SpotifyClient, *, limit: int = 25) -> list[dict[str,
             tr["played_at"] = entry.get("played_at")
             out.append(tr)
     return out
+
+
+def now_playing(client: SpotifyClient) -> dict[str, Any]:
+    """Returneaza piesa care canta acum pe Spotify (necesita scope `user-read-currently-playing`)."""
+    data = client.get("/me/player/currently-playing")
+    if not data or not isinstance(data, dict) or not isinstance(data.get("item"), dict):
+        return {"is_playing": False, "track": None}
+    tr = format_track(data["item"])
+    return {
+        "is_playing": bool(data.get("is_playing")),
+        "progress_ms": data.get("progress_ms"),
+        "timestamp": data.get("timestamp"),
+        "track": tr,
+    }
 
 
 def check_library(client: SpotifyClient, uris: list[str]) -> list[dict[str, Any]]:
