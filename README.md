@@ -21,6 +21,10 @@ It provides a Python client, a command-line interface (CLI), an MCP server, and 
 - 🤖 **Multi-Agent Integration:** Use SpotPilot through supported AI coding assistants and their MCP integrations.
 - ⚡ **Confirmation-Based Actions:** Playlist modifications and other supported write operations require explicit confirmation before execution.
 
+### 🆕 What's New
+
+SpotPilot can now turn your listening activity into **PNG or HTML dashboards** with your top albums, artists, tracks, or playlists, genre charts, and daily minutes (`spotpilot dashboard`). It keeps a **local listening history** (`spotpilot sync`), with optional background sync on Windows, and can **import your official Spotify data export** (`spotpilot import-history`). It also **recognizes albums from cover images** (`spotpilot identify-cover`), **compares two covers** (`spotpilot compare-covers`), and shows the **track currently playing** (`spotpilot now-playing`).
+
 ## 🛠️ Spotify Developer App Setup
 
 A Spotify Developer application is required to authenticate SpotPilot.
